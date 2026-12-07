@@ -36,7 +36,7 @@ func TestUpdateFailedCandidateQualityPreservesCurrent(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "preactivate") {
 		t.Fatalf("expected preactivation failure, got %v", err)
 	}
-	for file, want := range map[string]string{"VERSION": "1.0.0\n", "app.txt": "old", "data/persist.txt": "important"} {
+	for file, want := range map[string]string{"VERSION": "1.0.0", "app.txt": "old", "data/persist.txt": "important"} {
 		got, readErr := os.ReadFile(filepath.Join(cfg.CurrentDir, file))
 		if readErr != nil || string(got) != want {
 			t.Fatalf("live %s after failure: %q, %v", file, got, readErr)
