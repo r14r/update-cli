@@ -50,6 +50,7 @@ howto:
     go run . howto
 
 doctor *args:
+    python3 scripts/check_project_files.py {{args}}
     go run . doctor {{args}}
 
 status *args:
@@ -83,7 +84,8 @@ test:
 test-race:
     go test -count=1 -race ./...
 
-check: fmt-check vet test test-race
+check *args: fmt-check vet test test-race
+    python3 scripts/check_project_files.py {{args}}
 
 bump-patch:
     bash scripts/bump-patch.sh
