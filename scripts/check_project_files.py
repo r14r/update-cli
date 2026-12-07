@@ -58,7 +58,7 @@ def check(root: pathlib.Path, fix: bool = False) -> int:
             failures += 1
     if manifest.is_file():
         content = manifest.read_text(encoding="utf-8")
-        if not re.search(r"(?m)^schemaVersion:\\s*2\\s*$", content):
+        if not re.search(r"(?m)^schemaVersion:\s*2\s*$", content):
             print(f"ERROR: update-cli.yaml missing schemaVersion: 2: {manifest}; refusing to overwrite", file=sys.stderr)
             failures += 1
         else:
