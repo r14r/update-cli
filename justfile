@@ -84,9 +84,13 @@ test:
 test-race:
     go test -count=1 -race ./...
 
-check *args: fmt-check vet test test-race
-    python3 -m unittest discover -s scripts -p 'test_check_project_files.py'
+check *args:
     python3 scripts/check_project_files.py {{args}}
+    python3 -m unittest discover -s scripts -p 'test_check_project_files.py'
+    just fmt-check
+    just vet
+    just test
+    just test-race
 
 bump-patch:
     bash scripts/bump-patch.sh
