@@ -35,7 +35,7 @@ type Options struct {
 	WorkDir, ReleaseRoot string
 	RepositoryCacheDir   string
 	Simulation           bool
-	SkipVersionMissing bool
+	SkipVersionMissing   bool
 	AllowHTTP            bool
 	MaxArchiveBytes      int64
 }
@@ -49,11 +49,11 @@ type Metadata struct {
 }
 type Artifact struct {
 	Metadata
-	ArchivePath string `json:"archivePath,omitempty"`
-	ContentDir  string `json:"contentDir,omitempty"`
-	VersionSynthesized bool `json:"-"`
-	StagingDir  string `json:"-"`
-	SHA256      string `json:"sha256,omitempty"`
+	ArchivePath        string `json:"archivePath,omitempty"`
+	ContentDir         string `json:"contentDir,omitempty"`
+	VersionSynthesized bool   `json:"-"`
+	StagingDir         string `json:"-"`
+	SHA256             string `json:"sha256,omitempty"`
 }
 
 func NormalizeKind(v string) (string, error) {
