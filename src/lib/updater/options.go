@@ -10,7 +10,7 @@ import (
 
 type options struct {
 	archive, downloadDir, mode, sourceType, sourceFolder, sourceURL, repository, fromRepository, rootDir, projectName, setupManifest, setupTask, setupWorkflow, setupStep, helpTopic, initialGitDir, whatsNewVersion, activation                                                                                                                                                                                                                                                                                                                              string
-	dryRun, plan, allowDowngrade, jsonOutput, update, backup, history, cleanup, clean, init, upgrade, check, doctor, fix, status, list, verify, setup, noSetup, config, configList, configCheck, configShow, configMigrate, templatesMode, templatesList, setupList, convertYAML, createYAML, createSetupScript, withAI, details, debug, edit, force, noColor, noUI, noAsk, wait, noWait, showHelp, showHowTo, showVersion, whatsNew, recover, unlock, run, install, test, schema, schemaView, schemaVersion, doctorMigrate, doctorFix, noParameterInvocation bool
+	dryRun, plan, allowDowngrade, jsonOutput, update, backup, history, cleanup, clean, init, upgrade, check, doctor, fix, status, list, verify, setup, noSetup, skipVersionMissing, noReleases, config, configList, configCheck, configShow, configMigrate, templatesMode, templatesList, setupList, convertYAML, createYAML, createSetupScript, withAI, details, debug, edit, force, noColor, noUI, noAsk, wait, noWait, showHelp, showHowTo, showVersion, whatsNew, recover, unlock, run, install, test, schema, schemaView, schemaVersion, doctorMigrate, doctorFix, noParameterInvocation bool
 	useTemplate, templateUse, templateName, schemaSave                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        string
 	keep, limit                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               int
 	configSet                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 []string
@@ -72,6 +72,8 @@ func parseOptions(args []string) (options, error) {
 	fs.BoolVar(&o.createSetupScript, "create-setup-script", false, "")
 	fs.BoolVar(&o.withAI, "with-ai", false, "")
 	fs.BoolVar(&o.noSetup, "no-setup", false, "")
+	fs.BoolVar(&o.skipVersionMissing, "skip-version-missing", false, "")
+	fs.BoolVar(&o.noReleases, "no-releases", false, "")
 	fs.BoolVar(&o.config, "config", false, "")
 	fs.BoolVar(&o.configCheck, "config-check", false, "")
 	fs.BoolVar(&o.configShow, "config-show", false, "")
@@ -262,6 +264,9 @@ func parseOptions(args []string) (options, error) {
 	}
 	if o.setup && !(o.update || primary == 0) {
 		return o, errors.New("--setup kann nur allein oder mit --update verwendet werden")
+	}
+	if (o.skipVersionMissing || o.noReleases) && !(o.update || o.init) {
+		return o, errors.New("--skip-version-missing und --no-releases sind nur mit init/update zulässig")
 	}
 	if o.noSetup && !o.update {
 		return o, errors.New("--no-setup ist nur mit --update zulässig")
