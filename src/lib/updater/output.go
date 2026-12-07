@@ -97,7 +97,7 @@ var commandHelpDetails = map[string]commandHelp{
 	"update": {
 		Usage:       []string{"update-cli update [--archive ARCHIVE.zip] [--backup] [--setup|--no-setup] [--force]", "update-cli update --plan [--json]"},
 		Description: "Installiert ein ZIP-Release oder aktualisiert die konfigurierte Repository-Quelle transaktional.",
-		Options:     []string{"--backup  persistentes Pre-Update-Backup erstellen", "--setup/--no-setup  Setup nach dem Sync ausführen/überspringen", "--plan  nur Update-Plan anzeigen", "--force  Versions-/Sicherheitsentscheidung explizit überschreiben"},
+		Options:     []string{"--backup  persistentes Pre-Update-Backup erstellen", "--setup/--no-setup  Setup nach dem Sync ausführen/überspringen", "--plan  nur Update-Plan anzeigen", "--skip-version-missing  fehlende Repository-VERSION mit lokalem Marker ersetzen", "--no-releases  keine persistenten Release-Ordner anlegen", "--force  Versions-/Sicherheitsentscheidung explizit überschreiben"},
 		Examples:    []string{"update-cli update", "update-cli update --archive ~/Downloads/demo-v1.2.3.zip --no-setup", "update-cli update --plan --json"},
 	},
 	"setup": {
@@ -213,7 +213,7 @@ var commandHelpDetails = map[string]commandHelp{
 	"init": {
 		Usage:       []string{"update-cli init --project PROJECTNAME", "update-cli init --repository REPOSITORY [--project PROJECTNAME]", "update-cli init --from-repository REPOSITORY [--project PROJECTNAME]"},
 		Description: "Initialisiert den aktuellen Ordner als verwaltetes Update-CLI-Projekt und installiert das erste Release. Bei einer Repository-Quelle ist --project optional; ohne Angabe wird der Repository-Name ohne .git verwendet.",
-		Options:     []string{"--project PROJECTNAME  expliziter Projektname; bei Repository-Init optional", "--repository/--repo REPOSITORY  Git-Repository; ohne --project wird daraus der Projektname abgeleitet", "--from-repository REPOSITORY  kompakte Repository-Bootstrap-Form"},
+		Options:     []string{"--project PROJECTNAME  expliziter Projektname; bei Repository-Init optional", "--repository/--repo REPOSITORY  Git-Repository; ohne --project wird daraus der Projektname abgeleitet", "--from-repository REPOSITORY  kompakte Repository-Bootstrap-Form", "--skip-version-missing  Repository ohne VERSION erlauben", "--no-releases  kein Release-Verzeichnis anlegen"},
 		Examples:    []string{"update-cli init --project demo", "update-cli init --repository https://github.com/r14r/Boersenfuehrerschein-VideoAnalyzer.git", "update-cli init --project custom-name --repo https://github.com/r14r/demo.git"},
 	},
 	"releases": {
@@ -388,7 +388,7 @@ func printAllDiscoveredOptions(version string) {
 func printHelpSummary() {
 	fmt.Print(`Usage:
   update-cli check [--no-ask] [--wait|--no-wait] [--no-ui]
-  update-cli update [--archive ARCHIVE.zip] [--backup] [--setup|--no-setup] [--force] [--wait|--no-wait] [--no-ui]
+  update-cli update [--archive ARCHIVE.zip] [--backup] [--setup|--no-setup] [--skip-version-missing] [--no-releases] [--force] [--wait|--no-wait] [--no-ui]
   update-cli update --plan [--json]
   update-cli backup
   update-cli status [--json]
