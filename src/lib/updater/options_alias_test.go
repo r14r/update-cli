@@ -33,6 +33,8 @@ func TestCanonicalCommandFormsParse(t *testing.T) {
 		{"init", "--project", "demo"},
 		{"init", "--repository", "https://github.com/r14r/demo.git"},
 		{"init", "--repo", "https://github.com/r14r/demo.git"},
+		{"init", "--repo", "https://github.com/r14r/demo.git", "--skip-version-missing", "--no-releases"},
+		{"update", "--skip-version-missing", "--no-releases"},
 		{"upgrade"},
 		{"migrate"},
 		{"recover"},

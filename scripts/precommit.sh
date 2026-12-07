@@ -58,6 +58,8 @@ if [[ "$mode" == "--commit" || "$mode" == "--all" ]]; then
     echo 'ERROR: Go imports must use github.com/r14r/update-cli/src/lib/' >&2
     exit 1
   fi
+  step "Project metadata checks" python3 scripts/check_project_files.py
+  step "Project metadata tests" python3 -m unittest discover -s scripts -p "test_check_project_files.py"
   step "Go vet" go vet ./src/...
   step "Go tests" go test -count=1 ./src/...
 fi

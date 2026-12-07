@@ -35,6 +35,7 @@ type Options struct {
 	WorkDir, ReleaseRoot string
 	RepositoryCacheDir   string
 	Simulation           bool
+	SkipVersionMissing   bool
 	AllowHTTP            bool
 	MaxArchiveBytes      int64
 }
@@ -48,10 +49,11 @@ type Metadata struct {
 }
 type Artifact struct {
 	Metadata
-	ArchivePath string `json:"archivePath,omitempty"`
-	ContentDir  string `json:"contentDir,omitempty"`
-	StagingDir  string `json:"-"`
-	SHA256      string `json:"sha256,omitempty"`
+	ArchivePath        string `json:"archivePath,omitempty"`
+	ContentDir         string `json:"contentDir,omitempty"`
+	VersionSynthesized bool   `json:"-"`
+	StagingDir         string `json:"-"`
+	SHA256             string `json:"sha256,omitempty"`
 }
 
 func NormalizeKind(v string) (string, error) {
@@ -306,7 +308,7 @@ func discoverPullRepository(ctx context.Context, o Options) (Metadata, error) {
 	if expected := strings.TrimSpace(o.Source.Commit); expected != "" && !strings.HasPrefix(commit, expected) {
 		return Metadata{}, fmt.Errorf("Repository-Commit stimmt nicht: erwartet %s, erhalten %s", expected, commit)
 	}
-	v, err := repositoryVersionAt(ctx, cache, commit)
+	v, _, err := pullRepositoryVersion(ctx, cache, commit, o)
 	if err != nil {
 		return Metadata{}, err
 	}
@@ -352,7 +354,7 @@ func fetchPullRepository(ctx context.Context, o Options) (Artifact, error) {
 	if expected := strings.TrimSpace(o.Source.Commit); expected != "" && !strings.HasPrefix(commit, expected) {
 		return Artifact{}, fmt.Errorf("Repository-Commit stimmt nicht: erwartet %s, erhalten %s", expected, commit)
 	}
-	v, err := repositoryVersionAt(ctx, cache, commit)
+	v, synthetic, err := pullRepositoryVersion(ctx, cache, commit, o)
 	if err != nil {
 		return Artifact{}, err
 	}
@@ -375,7 +377,7 @@ func fetchPullRepository(ctx context.Context, o Options) (Artifact, error) {
 	if _, err := rsyncutil.Release(ctx, cache, content, filepath.Join(o.WorkDir, "repository-snapshot.log")); err != nil {
 		return Artifact{}, fmt.Errorf("Repository-Snapshot kann nicht erzeugt werden: %w", err)
 	}
-	return Artifact{Metadata: Metadata{Type: Repository, Reference: strings.TrimSpace(o.Source.Repository), Version: v, VersionText: v.String(), Commit: commit}, ContentDir: content}, nil
+	return Artifact{Metadata: Metadata{Type: Repository, Reference: strings.TrimSpace(o.Source.Repository), Version: v, VersionText: v.String(), Commit: commit}, ContentDir: content, VersionSynthesized: synthetic}, nil
 }
 
 func ensureRepositoryCache(ctx context.Context, o Options) (string, error) {
@@ -488,6 +490,36 @@ func prepareRepositoryCheckout(ctx context.Context, cache, ref string) (string, 
 		return tag, false, nil
 	}
 	return "", false, fmt.Errorf("Repository-Ref nicht gefunden: %s", ref)
+}
+
+// pullRepositoryVersion only substitutes a version when the VERSION blob is
+// genuinely absent. An invalid VERSION or another Git failure remains fatal.
+func pullRepositoryVersion(ctx context.Context, cache, commit string, o Options) (versionutil.Version, bool, error) {
+	v, err := repositoryVersionAt(ctx, cache, commit)
+	if err == nil {
+		return v, false, nil
+	}
+	if !o.SkipVersionMissing {
+		return versionutil.Version{}, false, err
+	}
+	if _, foundErr := gitRun(ctx, cache, "cat-file", "-e", strings.TrimSpace(commit)+":VERSION"); foundErr == nil {
+		return versionutil.Version{}, false, err
+	}
+	// The absence of VERSION is confirmed by examining the commit tree,
+	// rather than blindly ignoring any git show error.
+	tree, treeErr := gitRun(ctx, cache, "ls-tree", "--name-only", strings.TrimSpace(commit), "--", "VERSION")
+	if treeErr != nil || strings.TrimSpace(tree) != "" {
+		return versionutil.Version{}, false, err
+	}
+	configured := strings.TrimSpace(o.Source.Version)
+	if configured == "" {
+		configured = "0.0.0"
+	}
+	fallback, parseErr := versionutil.Parse(configured)
+	if parseErr != nil {
+		return versionutil.Version{}, false, parseErr
+	}
+	return fallback, true, nil
 }
 
 func repositoryVersionAt(ctx context.Context, cache, commit string) (versionutil.Version, error) {

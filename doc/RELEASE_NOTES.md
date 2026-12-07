@@ -1,3 +1,9 @@
+# 1.9.1
+
+- Add `--skip-version-missing` for repository pull/init. If a checked-out Git commit lacks `VERSION`, create an `0.0.0` marker in the release snapshot (or use configured `source.version`), without changing the Git repository. Invalid existing VERSION remains an error.
+- Add `--no-releases` for update/init to stage in temporary storage, avoid a persistent release folder, and retain transactional rollback via current snapshots. Both flags opt in and preserve existing defaults.
+- `just doctor` and `just check` verify root `VERSION` and `update-cli.yaml`; `--fix` creates missing files safely, using the installed version or `0.0.0` as fallback. Existing invalid files are not overwritten.
+
 # 1.9.0
 
 - Reset the release numbering to 1.9.0 (intentional major-version decrease; upgrades from 3.x may require explicit downgrade permission).
