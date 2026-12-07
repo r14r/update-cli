@@ -59,7 +59,7 @@ type state struct {
 	releaseChanges, currentChanges                                                                                       int
 	currentPlan                                                                                                          []rsyncutil.Change
 	fromVersion                                                                                                          string
-	noReleases bool
+	noReleases                                                                                                           bool
 }
 
 type lifecycleUIContextKey struct{}
@@ -2292,16 +2292,16 @@ func initialize(ctx context.Context, console *ui.Console, root string, o options
 	console.Info("Initiales Release wird installiert und vorhandenes Projekt-Setup automatisch ausgeführt")
 
 	return runUpdate(ctx, console, cfg, options{
-		update:        true,
-		setup:         true,
-		force:         o.force,
-		noUI:          o.noUI,
-		noColor:       o.noColor,
-		wait:          o.wait,
-		noWait:        o.noWait,
-		initialGitDir: initialGitDir,
+		update:             true,
+		setup:              true,
+		force:              o.force,
+		noUI:               o.noUI,
+		noColor:            o.noColor,
+		wait:               o.wait,
+		noWait:             o.noWait,
+		initialGitDir:      initialGitDir,
 		skipVersionMissing: o.skipVersionMissing,
-		noReleases: o.noReleases,
+		noReleases:         o.noReleases,
 	})
 }
 
