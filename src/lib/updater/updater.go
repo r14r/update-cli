@@ -2280,6 +2280,8 @@ func initialize(ctx context.Context, console *ui.Console, root string, o options
 		wait:          o.wait,
 		noWait:        o.noWait,
 		initialGitDir: initialGitDir,
+		skipVersionMissing: o.skipVersionMissing,
+		noReleases: o.noReleases,
 	})
 }
 
