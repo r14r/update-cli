@@ -59,6 +59,7 @@ type state struct {
 	releaseChanges, currentChanges                                                                                       int
 	currentPlan                                                                                                          []rsyncutil.Change
 	fromVersion                                                                                                          string
+	noReleases bool
 }
 
 type lifecycleUIContextKey struct{}
@@ -1112,7 +1113,7 @@ func runUpdate(ctx context.Context, console *ui.Console, cfg config.Config, o op
 	}
 	defer lock.Release()
 
-	s := &state{cfg: cfg, fromVersion: installedVersion(cfg.CurrentDir), gitSeedDir: strings.TrimSpace(o.initialGitDir)}
+	s := &state{cfg: cfg, fromVersion: installedVersion(cfg.CurrentDir), gitSeedDir: strings.TrimSpace(o.initialGitDir), noReleases: o.noReleases}
 	s.workDir, err = os.MkdirTemp("", "update-cli-*")
 	if err != nil {
 		return err
@@ -1131,7 +1132,7 @@ func runUpdate(ctx context.Context, console *ui.Console, cfg config.Config, o op
 		sourceLabel = "Git-Repository aktualisieren"
 	}
 	if err := progress.run(sourceLabel, func() error {
-		return resolveArtifact(ctx, s, o.archive)
+		return resolveArtifact(ctx, s, o.archive, o.skipVersionMissing)
 	}); err != nil {
 		return failUpdateBeforeTransaction(console, cfg, s, phase, err)
 	}
@@ -1408,7 +1409,7 @@ func runUpdate(ctx context.Context, console *ui.Console, cfg config.Config, o op
 		return recoverOnError(err)
 	}
 	if err := progress.run("Versioniertes Release aktivieren", func() error {
-		if s.releaseStage == "" {
+		if s.releaseStage == "" || o.noReleases {
 			return nil
 		}
 		var swapErr error
@@ -1433,8 +1434,10 @@ func runUpdate(ctx context.Context, console *ui.Console, cfg config.Config, o op
 			s.currentStageDir = ""
 		}
 
-		if err := writeReleaseState(s); err != nil {
-			return err
+		if !o.noReleases {
+			if err := writeReleaseState(s); err != nil {
+				return err
+			}
 		}
 		if err := tx.commit(); err != nil {
 			console.Warn("Temporäre Transaktionsdaten konnten nach erfolgreichem Commit nicht entfernt werden: " + err.Error())
@@ -1456,7 +1459,13 @@ func runUpdate(ctx context.Context, console *ui.Console, cfg config.Config, o op
 		return recoverOnError(err)
 	}
 
-	if err := writeLegacyRootMarkers(cfg, s.version.String(), sourceRef(s)); err != nil {
+	var legacyErr error
+	if o.noReleases {
+		legacyErr = writeProjectVersion(cfg, s.version.String())
+	} else {
+		legacyErr = writeLegacyRootMarkers(cfg, s.version.String(), sourceRef(s))
+	}
+	if err := legacyErr; err != nil {
 		console.Warn("Legacy-Release-Marker konnten nicht vollständig geschrieben werden: " + err.Error())
 	}
 	entry := history.Entry{TransactionID: tx.journal.ID, Action: "update", ProjectName: cfg.ProjectName, FromVersion: s.fromVersion, ToVersion: s.version.String(), Source: sourceRef(s), Backup: backupPath, Setup: runSetup, Status: "success", Phase: "committed"}
@@ -1676,7 +1685,7 @@ func updatePhaseLabel(phase string) string {
 	return phase
 }
 
-func resolveArtifact(ctx context.Context, s *state, explicit string) error {
+func resolveArtifact(ctx context.Context, s *state, explicit string, skipVersionMissing ...bool) error {
 	if strings.TrimSpace(explicit) != "" {
 		p := explicit
 		if strings.HasPrefix(p, "~/") {
@@ -1705,7 +1714,8 @@ func resolveArtifact(ctx context.Context, s *state, explicit string) error {
 		s.version = v
 		return nil
 	}
-	a, err := source.Fetch(ctx, source.Options{ProjectName: s.cfg.ProjectName, Mode: s.cfg.Mode, Source: s.cfg.Source, WorkDir: s.workDir, ReleaseRoot: s.cfg.ReleaseRoot, RepositoryCacheDir: s.cfg.RepositoryCacheDir, AllowHTTP: s.cfg.Security.AllowHTTP, MaxArchiveBytes: s.cfg.Security.MaxArchiveBytes})
+	allowMissing := len(skipVersionMissing) > 0 && skipVersionMissing[0]
+	a, err := source.Fetch(ctx, source.Options{ProjectName: s.cfg.ProjectName, Mode: s.cfg.Mode, Source: s.cfg.Source, WorkDir: s.workDir, ReleaseRoot: s.cfg.ReleaseRoot, RepositoryCacheDir: s.cfg.RepositoryCacheDir, AllowHTTP: s.cfg.Security.AllowHTTP, MaxArchiveBytes: s.cfg.Security.MaxArchiveBytes, SkipVersionMissing: allowMissing})
 	if err != nil {
 		return err
 	}
@@ -1718,6 +1728,13 @@ func prepareContent(ctx context.Context, s *state) error {
 	if s.artifact.Type == source.Repository {
 		if _, err := archive.ValidateTree(ctx, s.artifact.ContentDir, limits); err != nil {
 			return err
+		}
+		if s.artifact.VersionSynthesized {
+			// Write the generated marker only into the detached snapshot, never into
+			// the Git checkout or the upstream repository.
+			if err := os.WriteFile(filepath.Join(s.artifact.ContentDir, "VERSION"), []byte(s.version.String()+"\n"), 0o644); err != nil {
+				return err
+			}
 		}
 		if err := archive.ValidateVersionFile(s.artifact.ContentDir, s.version.String()); err != nil {
 			return err
@@ -1752,10 +1769,13 @@ func prepareRelease(ctx context.Context, s *state, simulation bool) error {
 		s.releaseChanges = r.Changes
 		return writeReleaseMarkers(s.dryReleaseDir, s)
 	}
-	if err := os.MkdirAll(s.cfg.ReleaseRoot, 0o755); err != nil {
+	stageRoot := s.cfg.ReleaseRoot
+	if s.noReleases {
+		stageRoot = s.workDir
+	} else if err := os.MkdirAll(stageRoot, 0o755); err != nil {
 		return err
 	}
-	stage, err := os.MkdirTemp(s.cfg.ReleaseRoot, "."+s.version.String()+".new-")
+	stage, err := os.MkdirTemp(stageRoot, "."+s.version.String()+".new-")
 	if err != nil {
 		return fmt.Errorf("Release-Staging kann nicht erstellt werden: %w", err)
 	}
