@@ -1,3 +1,7 @@
+# 1.9.2
+
+- Capture the expected success and failure output in project metadata regression tests, keeping normal pre-commit logs concise without weakening error assertions.
+
 # 1.9.1
 
 - Add `--skip-version-missing` for repository pull/init. If a checked-out Git commit lacks `VERSION`, create an `0.0.0` marker in the release snapshot (or use configured `source.version`), without changing the Git repository. Invalid existing VERSION remains an error.
