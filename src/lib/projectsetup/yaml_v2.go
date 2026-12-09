@@ -346,6 +346,21 @@ func parseUpdateConfigV2(n *simpleYAMLNode) (UpdateConfig, error) {
 					return out, lineError(sourceValue, fmt.Sprintf("unbekanntes update.source-Feld %q", sourceKey))
 				}
 			}
+		case "useReleases":
+			v, err := nodeString(value)
+			if err != nil {
+				return out, lineError(value, "update.useReleases muss true oder false sein")
+			}
+			switch strings.ToLower(strings.TrimSpace(v)) {
+			case "true", "yes":
+				b := true
+				out.UseReleases = &b
+			case "false", "no":
+				b := false
+				out.UseReleases = &b
+			default:
+				return out, lineError(value, "update.useReleases muss true oder false sein")
+			}
 		case "releaseDir":
 			v, err := nodeString(value)
 			if err != nil || strings.TrimSpace(v) == "" {
