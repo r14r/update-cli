@@ -1,3 +1,9 @@
+# 1.9.3
+
+- Configure persistent release creation with `u config --set use-releases=no` (or `yes`) using `useReleases` in `.update-cli/config.json`.
+- Override per project with `update.useReleases: false` in `update-cli.yaml` schema v2.
+- Preserve the existing `--no-releases` command-line flag for one-off deployments. Disabling releases keeps transactional staging and current recovery; it does not delete existing release directories.
+
 # 1.9.2
 
 - Capture the expected success and failure output in project metadata regression tests, keeping normal pre-commit logs concise without weakening error assertions.
