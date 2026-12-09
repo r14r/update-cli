@@ -14,7 +14,7 @@ u init --repo r14r/ai-creative-studio --skip-version-missing
 
 By default, missing `VERSION` is an error. When explicitly enabled, Update CLI generates a synthetic `VERSION` **in the isolated release snapshot**, not in the original repository checkout. It uses configured `source.version` when available; otherwise `0.0.0`. Invalid *existing* VERSION files remain an error. Normal downgrade rules continue to apply.
 
-Use `--no-releases` to install to `current/` without creating or activating a versioned `release/<version>/` copy:
+Persist the choice for future updates using `u config --set use-releases=no` (or `yes`). This writes `useReleases: false` (or `true`) into `.update-cli/config.json`. Alternatively, add `update.useReleases: false` in `update-cli.yaml`, which has priority over the runtime JSON configuration. The default is `true`; the existing `--no-releases` flag still forces release-free staging for an individual command.\n\nUse `--no-releases` to install to `current/` without creating or activating a versioned `release/<version>/` copy:
 
 ```bash
 u init --repo r14r/ai-creative-studio --skip-version-missing --no-releases

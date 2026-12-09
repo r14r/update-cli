@@ -33,6 +33,7 @@ type UpdateConfig struct {
 	Mode             string
 	Source           UpdateSourceConfig
 	ReleaseDir       string
+	UseReleases      *bool
 	CurrentDir       string
 	Backup           UpdateBackupConfig
 	Retention        UpdateRetentionConfig

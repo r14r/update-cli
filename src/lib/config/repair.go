@@ -248,7 +248,7 @@ func sanitizeLocalConfig(root string, raw map[string]any) (FileConfig, repairCha
 	changes := repairChanges{}
 	knownTop := map[string]bool{
 		"schemaVersion": true, "projectName": true, "projectType": true, "mode": true, "downloadDir": true,
-		"defaultUser": true, "source": true, "releaseDir": true, "currentDir": true,
+		"defaultUser": true, "source": true, "releaseDir": true, "useReleases": true, "currentDir": true,
 		"keepRsyncOnError": true, "keepOnSetupError": true,
 		"no parameter": true, "no-param": true, "no-parameter": true, "noParameter": true,
 		"setup": true, "backup": true, "retention": true,
@@ -368,6 +368,13 @@ func sanitizeLocalConfig(root string, raw map[string]any) (FileConfig, repairCha
 	}
 	fc.Mode = mode
 
+	if value, exists := raw["useReleases"]; exists {
+		if enabled, ok := value.(bool); ok {
+			fc.UseReleases = &enabled
+		} else {
+			changes.removed = append(changes.removed, "useReleases (ungültiger Boolean)")
+		}
+	}
 	if s, ok := looseString(raw["releaseDir"]); ok && safeRelativeProjectPath(s) {
 		fc.ReleaseDir = strings.TrimSpace(s)
 	} else if _, exists := raw["releaseDir"]; exists {
@@ -581,7 +588,7 @@ func sanitizeLocalConfig(root string, raw map[string]any) (FileConfig, repairCha
 
 func sanitizeGlobalConfig(raw map[string]any) (map[string]any, repairChanges) {
 	changes := repairChanges{}
-	allowedTop := map[string]bool{"schemaVersion": true, "projectName": true, "projectType": true, "mode": true, "downloadDir": true, "defaultUser": true, "source": true, "releaseDir": true, "currentDir": true, "no parameter": true, "no-param": true, "no-parameter": true, "noParameter": true, "setup": true, "backup": true, "retention": true, "sync": true, "security": true, "docker": true, "healthcheck": true, "keepRsyncOnError": true, "keepOnSetupError": true}
+	allowedTop := map[string]bool{"schemaVersion": true, "projectName": true, "projectType": true, "mode": true, "downloadDir": true, "defaultUser": true, "source": true, "releaseDir": true, "useReleases": true, "currentDir": true, "no parameter": true, "no-param": true, "no-parameter": true, "noParameter": true, "setup": true, "backup": true, "retention": true, "sync": true, "security": true, "docker": true, "healthcheck": true, "keepRsyncOnError": true, "keepOnSetupError": true}
 	out := map[string]any{}
 	for key, value := range raw {
 		if !allowedTop[key] {
@@ -745,6 +752,12 @@ func sanitizeGlobalConfig(raw map[string]any) (map[string]any, repairChanges) {
 	sanitizeGlobalObject("docker", map[string]string{"lifecycle": "string"})
 	sanitizeGlobalObject("healthcheck", map[string]string{"type": "string", "url": "string", "command": "string", "timeoutSeconds": "int"})
 
+	if value, exists := out["useReleases"]; exists {
+		if _, ok := value.(bool); !ok {
+			delete(out, "useReleases")
+			changes.normalized = append(changes.normalized, "global useReleases entfernt (ungültiger Boolean)")
+		}
+	}
 	for _, key := range []string{"projectName", "mode", "downloadDir", "releaseDir", "currentDir"} {
 		if value, exists := out[key]; exists {
 			if s, ok := looseString(value); ok {

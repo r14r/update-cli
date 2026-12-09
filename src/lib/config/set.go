@@ -175,7 +175,14 @@ func assignConfigValue(v reflect.Value, raw string) error {
 		v.SetString(parseConfigString(raw))
 		return nil
 	case reflect.Bool:
-		value, err := strconv.ParseBool(strings.TrimSpace(raw))
+		normalized := strings.ToLower(strings.TrimSpace(raw))
+		switch normalized {
+		case "yes", "on":
+			normalized = "true"
+		case "no", "off":
+			normalized = "false"
+		}
+		value, err := strconv.ParseBool(normalized)
 		if err != nil {
 			return fmt.Errorf("%q ist kein Boolean (true/false)", raw)
 		}

@@ -2,7 +2,7 @@
 
 **Transactional project updates from ZIP releases or Git repositories.**
 
-Current release: **1.9.2**
+Current release: **1.9.3**
 
 ## Start here
 

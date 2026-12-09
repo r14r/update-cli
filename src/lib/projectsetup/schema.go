@@ -113,8 +113,9 @@ func SchemaJSON() ([]byte, error) {
 							"sha256":     map[string]any{"type": "string"},
 						},
 					},
-					"releaseDir": map[string]any{"type": "string", "minLength": 1},
-					"currentDir": map[string]any{"type": "string", "minLength": 1},
+					"useReleases": map[string]any{"type": "boolean"},
+					"releaseDir":  map[string]any{"type": "string", "minLength": 1},
+					"currentDir":  map[string]any{"type": "string", "minLength": 1},
 					"backup": map[string]any{
 						"type":                 "object",
 						"additionalProperties": false,

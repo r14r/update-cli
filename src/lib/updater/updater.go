@@ -1099,6 +1099,7 @@ func ensureSafeUpdateWorkingDirectory(currentDir string) error {
 }
 
 func runUpdate(ctx context.Context, console *ui.Console, cfg config.Config, o options) (retErr error) {
+	o.noReleases = o.noReleases || !cfg.UseReleases
 	if !o.plan && !o.dryRun && o.activation == "atomic" {
 		if err := ensureSafeUpdateWorkingDirectory(cfg.CurrentDir); err != nil {
 			return err
@@ -1602,7 +1603,7 @@ func failSetupKeepingSynced(console *ui.Console, cfg config.Config, s *state, tx
 			return failUpdateWithRecovery(console, cfg, s, tx, phase, fmt.Errorf("%w; Aktivierung konnte nicht im Journal bestätigt werden: %v", cause, err), nil, currentSwap)
 		}
 	}
-	if s.releaseStage != "" {
+	if s.releaseStage != "" && !s.noReleases {
 		var err error
 		releaseSwap, err = tools.SwapDirectory(s.releaseStage, s.releaseDir)
 		if err != nil {
@@ -1610,8 +1611,10 @@ func failSetupKeepingSynced(console *ui.Console, cfg config.Config, s *state, tx
 		}
 		s.releaseStage = ""
 	}
-	if err := writeReleaseState(s); err != nil {
-		return failUpdateWithRecovery(console, cfg, s, tx, phase, fmt.Errorf("%w; Release-Status konnte für den beibehaltenen Stand nicht geschrieben werden: %v", cause, err), releaseSwap, currentSwap)
+	if !s.noReleases {
+		if err := writeReleaseState(s); err != nil {
+			return failUpdateWithRecovery(console, cfg, s, tx, phase, fmt.Errorf("%w; Release-Status konnte für den beibehaltenen Stand nicht geschrieben werden: %v", cause, err), releaseSwap, currentSwap)
+		}
 	}
 	if err := tx.commit(); err != nil {
 		console.Warn("Temporäre Transaktionsdaten konnten nach beibehaltenem Setup-Fehler nicht vollständig entfernt werden: " + err.Error())
@@ -1626,8 +1629,14 @@ func failSetupKeepingSynced(console *ui.Console, cfg config.Config, s *state, tx
 			console.Warn("Vorheriges Release-Staging konnte nicht vollständig entfernt werden: " + err.Error())
 		}
 	}
-	if err := writeLegacyRootMarkers(cfg, s.version.String(), sourceRef(s)); err != nil {
-		console.Warn("Legacy-Release-Marker konnten für den beibehaltenen Stand nicht vollständig geschrieben werden: " + err.Error())
+	var markerErr error
+	if s.noReleases {
+		markerErr = writeProjectVersion(cfg, s.version.String())
+	} else {
+		markerErr = writeLegacyRootMarkers(cfg, s.version.String(), sourceRef(s))
+	}
+	if markerErr != nil {
+		console.Warn("Versionsmarker konnten für den beibehaltenen Stand nicht vollständig geschrieben werden: " + markerErr.Error())
 	}
 	recorded := recordFailure(cfg, "update", phase, s.fromVersion, updateTargetVersion(s), sourceRef(s), cause, tx.journal.ID)
 	console.Warn("Projekt-Setup fehlgeschlagen; gestagter Stand bleibt wegen setup.keepRsyncOnError=true als current aktiviert")

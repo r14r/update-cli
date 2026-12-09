@@ -97,6 +97,7 @@ type FileConfig struct {
 	DefaultUser       string             `json:"defaultUser,omitempty"` // legacy top-level alias; migrate() moves this into source.defaultUser
 	Source            *SourceConfig      `json:"source,omitempty"`
 	ReleaseDir        string             `json:"releaseDir"`
+	UseReleases       *bool              `json:"useReleases,omitempty"`
 	CurrentDir        string             `json:"currentDir"`
 	NoParameter       NoParameterConfig  `json:"no parameter,omitempty"`
 	NoParamLegacy     NoParameterConfig  `json:"no-param,omitempty"`
@@ -125,6 +126,7 @@ type Config struct {
 	SourceRepository      string            `json:"sourceRepository,omitempty"`
 	DownloadDir           string            `json:"downloadDir,omitempty"`
 	ReleaseRoot           string            `json:"releaseDir"`
+	UseReleases           bool              `json:"useReleases"`
 	CurrentDir            string            `json:"currentDir"`
 	BackupRoot            string            `json:"backupDir"`
 	KeepBackups           int               `json:"keepBackups"`
@@ -159,6 +161,7 @@ type ProjectOverrides struct {
 	BackupDirectory    *string
 	BackupKeep         *int
 	RetentionReleases  *int
+	UseReleases        *bool
 	Preserve           *[]string
 	KeepRsyncOnError   *bool
 	DockerLifecycle    *string
@@ -413,7 +416,8 @@ func Load(root, downloadOverride string) (Config, error) {
 		}
 	}
 	stateDir := filepath.Dir(file)
-	return Config{RootDir: root, ConfigDir: stateDir, ConfigFile: file, ProjectName: fc.ProjectName, ProjectType: strings.TrimSpace(fc.ProjectType), Mode: fc.Mode, Source: src, SourceType: src.Type, SourceFolder: src.Folder, SourceURL: src.URL, SourceRepository: src.Repository, DownloadDir: src.Folder, ReleaseRoot: rel, CurrentDir: cur, BackupRoot: back, KeepBackups: keepB, KeepReleases: keepR, KeepRsyncOnSetupError: keepRsyncOnSetupError, NoParameterActions: append([]string(nil), fc.NoParameter...), LegacySetupCommands: legacy, Preserve: pres, Security: sec, Docker: docker, Healthcheck: hc, HistoryFile: filepath.Join(stateDir, "history.jsonl"), TemplatesFile: filepath.Join(stateDir, TemplatesFileName), GlobalConfigDir: gdir, GlobalConfigFile: globalFile, GlobalTemplatesFile: filepath.Join(gdir, TemplatesFileName), RepositoryCacheDir: filepath.Join(stateDir, "repository")}, nil
+	useReleases := fc.UseReleases == nil || *fc.UseReleases
+	return Config{RootDir: root, ConfigDir: stateDir, ConfigFile: file, UseReleases: useReleases, ProjectName: fc.ProjectName, ProjectType: strings.TrimSpace(fc.ProjectType), Mode: fc.Mode, Source: src, SourceType: src.Type, SourceFolder: src.Folder, SourceURL: src.URL, SourceRepository: src.Repository, DownloadDir: src.Folder, ReleaseRoot: rel, CurrentDir: cur, BackupRoot: back, KeepBackups: keepB, KeepReleases: keepR, KeepRsyncOnSetupError: keepRsyncOnSetupError, NoParameterActions: append([]string(nil), fc.NoParameter...), LegacySetupCommands: legacy, Preserve: pres, Security: sec, Docker: docker, Healthcheck: hc, HistoryFile: filepath.Join(stateDir, "history.jsonl"), TemplatesFile: filepath.Join(stateDir, TemplatesFileName), GlobalConfigDir: gdir, GlobalConfigFile: globalFile, GlobalTemplatesFile: filepath.Join(gdir, TemplatesFileName), RepositoryCacheDir: filepath.Join(stateDir, "repository")}, nil
 }
 
 // ApplyProjectOverrides applies project-versioned update-cli.yaml settings to
@@ -488,6 +492,9 @@ func ApplyProjectOverrides(c Config, o ProjectOverrides) (Config, error) {
 			return c, errors.New("update.backup.keep darf nicht negativ sein")
 		}
 		c.KeepBackups = *o.BackupKeep
+	}
+	if o.UseReleases != nil {
+		c.UseReleases = *o.UseReleases
 	}
 	if o.RetentionReleases != nil {
 		if *o.RetentionReleases < 0 {
