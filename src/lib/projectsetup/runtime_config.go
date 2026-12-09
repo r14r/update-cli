@@ -26,6 +26,9 @@ func ConfigOverrides(m Manifest) config.ProjectOverrides {
 			SHA256:     m.Update.Source.SHA256,
 		}
 	}
+	if m.Update.UseReleases != nil {
+		out.UseReleases = m.Update.UseReleases
+	}
 	if m.Update.ReleaseDir != "" {
 		v := m.Update.ReleaseDir
 		out.ReleaseDir = &v
