@@ -1099,6 +1099,7 @@ func ensureSafeUpdateWorkingDirectory(currentDir string) error {
 }
 
 func runUpdate(ctx context.Context, console *ui.Console, cfg config.Config, o options) (retErr error) {
+	o.noReleases = o.noReleases || !cfg.UseReleases
 	if !o.plan && !o.dryRun && o.activation == "atomic" {
 		if err := ensureSafeUpdateWorkingDirectory(cfg.CurrentDir); err != nil {
 			return err
